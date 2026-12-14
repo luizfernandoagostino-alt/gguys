@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site AI</title>
+<style>
+:root{--paper:#F7F7F5;--surface:#FFFFFF;--ink:#15171C;--muted:#5F6674;--line:#E3E5EA;--accent:#0F6B63;--accent-soft:#E3F1EF;--erro:#A4262C;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:"Segoe UI",system-ui,-apple-system,sans-serif}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans)}
+.app{display:grid;grid-template-columns:320px 1fr;height:100%}
+.painel{background:var(--surface);border-right:1px solid var(--line);padding:22px 20px;overflow:auto;display:flex;flex-direction:column;gap:24px}
+.marca{font:600 24px/1 var(--serif);letter-spacing:-.01em;margin:0}
+h1,h2{font-family:var(--serif);font-weight:600;margin:0}
+h1{font-size:22px;line-height:1.2}
+h2{font-size:16px;margin-bottom:10px}
+.campo{display:grid;gap:6px;color:var(--muted);font-size:13px;margin-bottom:12px}
+input,textarea,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit}
+textarea{min-height:120px;resize:vertical}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,.botao{font:inherit;font-weight:600;border-radius:6px;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent}
+.principal{background:var(--accent);color:#fff}
+.secundario{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.55;cursor:default}
+.lista{display:grid;gap:2px}
+.lista button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px;color:var(--ink);font-weight:400}
+.lista button[aria-current="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.lista-vazia{color:var(--muted);margin:0;font-size:14px}
+details summary{font-weight:600;cursor:pointer;margin-bottom:12px}
+.area{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:14px;padding:20px;min-width:0;min-height:0}
+.barra{display:flex;align-items:center;gap:10px}
+.espaco{flex:1}
+#previa{width:100%;height:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.estado-vazio{display:grid;place-items:center;text-align:center;border:1px dashed var(--line);border-radius:10px;color:var(--muted);padding:24px}
+.ajuste{display:flex;gap:8px}
+.ajuste input{flex:1}
+.msg{margin:0;min-height:1.5em;color:var(--muted);font-size:14px}
+.msg.erro{color:var(--erro)}
+@media (max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.painel{border-right:0;border-bottom:1px solid var(--line);max-height:44vh}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="painel">
+    <p class="marca">Site AI</p>
+    <section>
+      <h2>Novo site</h2>
+      <label class="campo">Descreva o site
+        <textarea id="prompt" placeholder="Ex.: site de uma barbearia no centro, tom sofisticado, com agenda online e preços"></textarea>
+      </label>
+      <label class="campo">Nome do projeto
+        <input id="nome" placeholder="Barbearia Centro">
+      </label>
+      <button id="criar" class="principal" type="button">Gerar site</button>
+    </section>
+    <section>
+      <h2>Seus sites</h2>
+      <div id="lista" class="lista"></div>
+    </section>
+    <details>
+      <summary>Configurações da IA</summary>
+      <label class="campo">Provedor
+        <select id="provider">
+          <option value="">Não configurado</option>
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="openai">OpenAI ou compatível</option>
+          <option value="mock">Teste, sem IA</option>
+        </select>
+      </label>
+      <label class="campo">Chave da Anthropic
+        <input id="akey" type="password" autocomplete="off">
+      </label>
+      <label class="campo">Modelo da Anthropic
+        <input id="amodel" placeholder="ex.: claude-sonnet-5-5">
+      </label>
+      <label class="campo">Chave da OpenAI ou compatível
+        <input id="okey" type="password" autocomplete="off">
+      </label>
+      <label class="campo">Modelo da OpenAI
+        <input id="omodel">
+      </label>
+      <label class="campo">Endereço da API (opcional)
+        <input id="ourl" placeholder="só para provedores compatíveis">
+      </label>
+      <button id="salvar" class="secundario" type="button">Salvar configurações</button>
+    </details>
+  </aside>
+  <main class="area">
+    <header class="barra">
+      <h1 id="titulo">Nenhum site aberto</h1>
+      <span class="espaco"></span>
+      <a id="baixar" class="botao secundario" hidden>Baixar .zip</a>
+      <button id="apagar" class="secundario" type="button" hidden>Apagar</button>
+    </header>
+    <div id="vazio" class="estado-vazio">Descreva o site ao lado e clique em Gerar site. Ele aparece aqui.</div>
+    <iframe id="previa" title="Prévia do site" hidden></iframe>
+    <form id="formAjuste" class="ajuste">
+      <input id="ajuste" placeholder="Peça uma alteração, por exemplo: troque o azul por verde" aria-label="Alteração">
+      <button id="alterar" class="principal" type="submit">Aplicar alteração</button>
+    </form>
+    <p id="msg" class="msg" role="status"></p>
+  </main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let atual = null;
+
+function avisar(texto, erro = false) {
+  $('msg').textContent = texto;
+  $('msg').className = erro ? 'msg erro' : 'msg';
+}
+
+async function api(caminho, opcoes = {}) {
+  const resposta = await fetch(caminho, { headers: { 'Content-Type': 'application/json' }, ...opcoes });
+  if (resposta.status === 204) return null;
+  const dados = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) {
+    const detalhe = Array.isArray(dados.detail) ? dados.detail.map((d) => d.msg).join('; ') : dados.detail;
+    throw new Error(detalhe || `Erro ${resposta.status}`);
+  }
+  return dados;
+}
+
+function mostrarProjeto(projeto) {
+  atual = projeto.id;
+  $('titulo').textContent = projeto.name;
+  $('vazio').hidden = true;
+  $('previa').hidden = false;
+  $('previa').src = `/projects/${projeto.id}/preview`;
+  $('baixar').href = `/projects/${projeto.id}/download`;
+  $('baixar').hidden = false;
+  $('apagar').hidden = false;
+  for (const botao of $('lista').querySelectorAll('button')) {
+    botao.setAttribute('aria-current', botao.dataset.id === projeto.id ? 'true' : 'false');
+  }
+}
+
+async function abrir(id) {
+  try {
+    mostrarProjeto(await api(`/projects/${id}`));
+  } catch (erro) {
+    avisar(erro.message, true);
+  }
+}
+
+async function carregarLista() {
+  const projetos = await api('/projects');
+  const lista = $('lista');
+  lista.innerHTML = '';
+  if (!projetos.length) {
+    lista.innerHTML = '<p class="lista-vazia">Nenhum site ainda. Gere o primeiro ao lado.</p>';
+    return;
+  }
+  for (const projeto of projetos) {
+    const botao = document.createElement('button');
+    botao.dataset.id = projeto.id;
+    botao.textContent = projeto.name;
+    botao.setAttribute('aria-current', 'false');
+    botao.onclick = () => abrir(projeto.id);
+    lista.appendChild(botao);
+  }
+}
+
+$('criar').onclick = async () => {
+  const prompt = $('prompt').value.trim();
+  if (prompt.length < 5) return avisar('Descreva o site com pelo menos 5 caracteres.', true);
+  const botao = $('criar');
+  botao.disabled = true;
+  avisar('Gerando o site. Isso pode levar um minuto.');
+  try {
+    const projeto = await api('/projects', { method: 'POST', body: JSON.stringify({ prompt, nome: $('nome').value.trim() || 'Sem nome' }) });
+    mostrarProjeto(projeto);
+    await carregarLista();
+    avisar('Site gerado. Peça alterações abaixo ou baixe o .zip.');
+  } catch (erro) {
+    avisar(erro.message, true);
+  } finally {
+    botao.disabled = false;
+  }
+};
+
+$('formAjuste').onsubmit = async (evento) => {
+  evento.preventDefault();
+  const instrucao = $('ajuste').value.trim();
+  if (!atual) return avisar('Abra ou gere um site antes de pedir alterações.', true);
+  if (instrucao.length < 3) return avisar('Descreva a alteração com pelo menos 3 caracteres.', true);
+  const botao = $('alterar');
+  botao.disabled = true;
+  avisar('Aplicando a alteração.');
+  try {
+    mostrarProjeto(await api(`/projects/${atual}/changes`, { method: 'POST', body: JSON.stringify({ instrucao }) }));
+    $('ajuste').value = '';
+    avisar('Alteração aplicada.');
+  } catch (erro) {
+    avisar(erro.message, true);
+  } finally {
+    botao.disabled = false;
+  }
+};
+
+$('apagar').onclick = async () => {
+  if (!atual || !confirm('Apagar este site? Essa ação não pode ser desfeita.')) return;
+  try {
+    await api(`/projects/${atual}`, { method: 'DELETE' });
+    atual = null;
+    $('previa').removeAttribute('src');
+    $('previa').hidden = true;
+    $('vazio').hidden = false;
+    $('titulo').textContent = 'Nenhum site aberto';
+    $('baixar').hidden = true;
+    $('apagar').hidden = true;
+    await carregarLista();
+    avisar('Site apagado.');
+  } catch (erro) {
+    avisar(erro.message, true);
+  }
+};
+
+async function carregarConfig() {
+  const config = await api('/settings');
+  $('provider').value = config.provider || '';
+  $('amodel').value = config.anthropic_model;
+  $('omodel').value = config.openai_model;
+  $('ourl').value = config.openai_base_url;
+  $('akey').placeholder = config.anthropic_key_salva ? 'Chave salva. Deixe em branco para manter' : 'Cole sua chave da Anthropic';
+  $('okey').placeholder = config.openai_key_salva ? 'Chave salva. Deixe em branco para manter' : 'Cole sua chave da OpenAI ou compatível';
+  if (!config.configurado) avisar('Abra as configurações da IA e cole sua chave de API para gerar sites.');
+}
+
+$('salvar').onclick = async () => {
+  const corpo = {
+    provider: $('provider').value,
+    anthropic_model: $('amodel').value.trim(),
+    openai_model: $('omodel').value.trim(),
+    openai_base_url: $('ourl').value.trim(),
+  };
+  if ($('akey').value.trim()) corpo.anthropic_api_key = $('akey').value.trim();
+  if ($('okey').value.trim()) corpo.openai_api_key = $('okey').value.trim();
+  try {
+    await api('/settings', { method: 'PUT', body: JSON.stringify(corpo) });
+    $('akey').value = '';
+    $('okey').value = '';
+    await carregarConfig();
+    avisar('Configurações salvas neste computador.');
+  } catch (erro) {
+    avisar(erro.message, true);
+  }
+};
+
+Promise.all([carregarLista(), carregarConfig()]).catch((erro) => avisar(erro.message, true));
+</script>
+</body>
+</html>
